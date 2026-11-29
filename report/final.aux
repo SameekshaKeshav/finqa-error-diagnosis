@@ -1,0 +1,86 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{chen2021finqa}
+\citation{li2023dyrren}
+\citation{sun2022apollo}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Background.}{1}{section*.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Existing approaches.}{1}{section*.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Limitations.}{2}{section*.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Challenges.}{2}{section*.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Approach.}{2}{section*.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Contributions.}{2}{section*.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Method}{2}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Dataset and processing}{2}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Data.}{2}{section*.7}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces FinQA statistics computed by \texttt  {scripts/03\_dataset\_stats.py}. ``Hybrid'' means the gold evidence uses both table rows and text sentences.}}{2}{table.1}\protected@file@percent }
+\newlabel{tab:data}{{1}{2}{FinQA statistics computed by \code {scripts/03\_dataset\_stats.py}. ``Hybrid'' means the gold evidence uses both table rows and text sentences}{table.1}{}}
+\@writefile{toc}{\contentsline {paragraph}{Processing.}{2}{section*.8}\protected@file@percent }
+\citation{chen2021finqa}
+\citation{liu2019roberta}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Distribution of questions over the gold-derived axes (program length, evidence modality, operator family).}}{3}{figure.1}\protected@file@percent }
+\newlabel{fig:axes}{{1}{3}{Distribution of questions over the gold-derived axes (program length, evidence modality, operator family)}{figure.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Model design and metrics}{3}{subsection.2.2}\protected@file@percent }
+\newlabel{sec:model}{{2.2}{3}{Model design and metrics}{subsection.2.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Pipeline. The dashed edge carries the selected evidence into the taxonomy so retrieval and generation errors can be separated.}}{3}{figure.2}\protected@file@percent }
+\newlabel{fig:pipe}{{2}{3}{Pipeline. The dashed edge carries the selected evidence into the taxonomy so retrieval and generation errors can be separated}{figure.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{Retriever.}{3}{section*.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Generator.}{3}{section*.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Beam search and execution-guided reranking.}{3}{section*.11}\protected@file@percent }
+\citation{chen2021finqa}
+\@writefile{toc}{\contentsline {paragraph}{Length-aware scoring and search.}{4}{section*.12}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Metrics.}{4}{section*.13}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Error taxonomy.}{4}{section*.14}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Results}{4}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Where the released retriever loses evidence.}{4}{section*.15}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Missing evidence is not always fatal.}{4}{section*.16}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Trained baseline.}{4}{section*.17}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Released-retriever top-5 evidence recall on the test set, by taxonomy axis (\texttt  {scripts/02\_retrieval\_analysis.py}).}}{5}{table.2}\protected@file@percent }
+\newlabel{tab:ret}{{2}{5}{Released-retriever top-5 evidence recall on the test set, by taxonomy axis (\code {scripts/02\_retrieval\_analysis.py})}{table.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Full evidence recall as the cut-off $k$ grows, split by modality (\texttt  {scripts/04\_plot\_retrieval.py}).}}{5}{figure.3}\protected@file@percent }
+\newlabel{fig:ret}{{3}{5}{Full evidence recall as the cut-off $k$ grows, split by modality (\code {scripts/04\_plot\_retrieval.py})}{figure.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Generator accuracy (\%) with each retriever, using its top-5 facts or the gold facts (oracle). First run only; run-to-run standard deviation is about 0.7 points.}}{5}{table.3}\protected@file@percent }
+\newlabel{tab:base}{{3}{5}{Generator accuracy (\%) with each retriever, using its top-5 facts or the gold facts (oracle). First run only; run-to-run standard deviation is about 0.7 points}{table.3}{}}
+\@writefile{toc}{\contentsline {paragraph}{Error taxonomy: retrieval is not the bottleneck.}{5}{section*.18}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Released-retrieval run on the test set: accuracy, share of questions with complete retrieval, and error types of wrong answers (\texttt  {scripts/07\_taxonomy\_report.py}).}}{6}{table.4}\protected@file@percent }
+\newlabel{tab:tax}{{4}{6}{Released-retrieval run on the test set: accuracy, share of questions with complete retrieval, and error types of wrong answers (\code {scripts/07\_taxonomy\_report.py})}{table.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Released-retrieval run, test set: (a) EA by gold-derived category; (b) outcome and failure locus by evidence modality.}}{6}{figure.4}\protected@file@percent }
+\newlabel{fig:tax}{{4}{6}{Released-retrieval run, test set: (a) EA by gold-derived category; (b) outcome and failure locus by evidence modality}{figure.4}{}}
+\@writefile{toc}{\contentsline {paragraph}{How the generator fails.}{6}{section*.19}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Why wrong programs are wrong, pooled over 4{} runs (test set, released retrieval), by gold program length (\texttt  {12\_phase2\_analysis.py}). Columns do not mix: each is the distribution within its group.}}{6}{table.5}\protected@file@percent }
+\newlabel{tab:mech}{{5}{6}{Why wrong programs are wrong, pooled over \NRuns {} runs (test set, released retrieval), by gold program length (\code {12\_phase2\_analysis.py}). Columns do not mix: each is the distribution within its group}{table.5}{}}
+\@writefile{toc}{\contentsline {paragraph}{Repair: beam search and execution-guided reranking.}{6}{section*.20}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Test-set accuracy (\%) of decoding and reranking strategies for one generator, and two reference points that use more than one model or the gold answer. Reranking configurations are fixed on dev before looking at test.}}{7}{table.6}\protected@file@percent }
+\newlabel{tab:p2}{{6}{7}{Test-set accuracy (\%) of decoding and reranking strategies for one generator, and two reference points that use more than one model or the gold answer. Reranking configurations are fixed on dev before looking at test}{table.6}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces The right answer is usually in the beam (oracle@$k$) but reranking recovers little of the gap.}}{7}{figure.5}\protected@file@percent }
+\newlabel{fig:oracle}{{5}{7}{The right answer is usually in the beam (oracle@$k$) but reranking recovers little of the gap}{figure.5}{}}
+\@writefile{toc}{\contentsline {paragraph}{Does reranking change the failure profile?}{7}{section*.21}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Is the length bias of beam scores the cause of premature stopping?}{7}{section*.22}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces Length-aware decoding and rescoring (test set; \texttt  {14\_length\_aware\_rescoring.py}, \texttt  {16\_length\_aware\_decode.py}). The first row uses the original saved beams, the other rows four decodings of one retrained generator. ``Gold-length cand.'' and ``correct cand.'' are the shares of 3+ step questions ($n{=}84$) with at least one executable candidate of the gold length or with the gold answer. Voting and length rescoring use settings chosen on dev.}}{8}{table.7}\protected@file@percent }
+\newlabel{tab:len}{{7}{8}{Length-aware decoding and rescoring (test set; \code {14\_length\_aware\_rescoring.py}, \code {16\_length\_aware\_decode.py}). The first row uses the original saved beams, the other rows four decodings of one retrained generator. ``Gold-length cand.'' and ``correct cand.'' are the shares of 3+ step questions ($n{=}84$) with at least one executable candidate of the gold length or with the gold answer. Voting and length rescoring use settings chosen on dev}{table.7}{}}
+\@writefile{toc}{\contentsline {paragraph}{Does the failure depend on the type of evidence?}{8}{section*.23}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {8}{\ignorespaces Test EA by evidence type and program length, and the mechanism of wrong answers (mean or pooled over the four released-retrieval runs; ``Train'' is the share of training questions).}}{8}{table.8}\protected@file@percent }
+\newlabel{tab:mod}{{8}{8}{Test EA by evidence type and program length, and the mechanism of wrong answers (mean or pooled over the four released-retrieval runs; ``Train'' is the share of training questions)}{table.8}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Discussion, Limitations and Scope}{8}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{What the project shows.}{8}{section*.24}\protected@file@percent }
+\citation{chen2021finqa}
+\citation{li2023dyrren}
+\citation{sun2022apollo}
+\citation{zhu2021tatqa}
+\citation{chen2022convfinqa}
+\citation{zhao2022multihiertt}
+\bibstyle{plainnat}
+\bibdata{references}
+\bibcite{chen2021finqa}{{1}{2021}{{Chen et~al.}}{{Chen, Chen, Smiley, Shah, Borova, Langdon, Moussa, Beane, Huang, Routledge, and Wang}}}
+\@writefile{toc}{\contentsline {paragraph}{Limitations.}{9}{section*.25}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}Related Work}{9}{section.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}Code and Experiment Running Snippets}{9}{section.6}\protected@file@percent }
+\bibcite{chen2022convfinqa}{{2}{2022}{{Chen et~al.}}{{Chen, Li, Smiley, Ma, Shah, and Wang}}}
+\bibcite{li2023dyrren}{{3}{2023}{{Li et~al.}}{{Li, Zhu, Liu, Ju, Qu, and Cheng}}}
+\bibcite{liu2019roberta}{{4}{2019}{{Liu et~al.}}{{Liu, Ott, Goyal, Du, Joshi, Chen, Levy, Lewis, Zettlemoyer, and Stoyanov}}}
+\bibcite{sun2022apollo}{{5}{2022}{{Sun et~al.}}{{Sun, Zhang, Lin, Su, Gong, and Guo}}}
+\bibcite{zhao2022multihiertt}{{6}{2022}{{Zhao et~al.}}{{Zhao, Li, Li, and Zhang}}}
+\bibcite{zhu2021tatqa}{{7}{2021}{{Zhu et~al.}}{{Zhu, Lei, Huang, Wang, Zhang, Lv, Feng, and Chua}}}
+\gdef \@abspage@last{10}

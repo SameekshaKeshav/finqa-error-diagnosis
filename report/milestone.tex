@@ -1,0 +1,171 @@
+\documentclass{article}
+
+\usepackage[final,main]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit}
+\usepackage{enumitem}
+\setlist{leftmargin=*,noitemsep,topsep=2pt,parsep=0pt}
+
+\input{numbers.tex}
+
+\newcommand{\todo}[1]{\textcolor{red}{[\textbf{TODO:} #1]}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{Diagnosing and Repairing Multi-Step Reasoning Failures in Numerical Question Answering over Financial Reports: Midterm Report}
+
+\author{
+  Sameeksha Keshav \\
+  Dept.\ of Computer Science Engineering \\
+  North Carolina State University \\
+  \texttt{skeshav2@ncsu.edu}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+I study why retriever--generator models fail at numerical question answering over financial reports (FinQA). This midterm report covers the finished Phase~1: a from-scratch data pipeline and program interpreter validated on all \NTotal{} FinQA questions, my own reimplementation of a FinQANet-style retriever and pointer generator, and a multi-axis error taxonomy. With the released retrieval the generator reaches \RelTestEA\% execution accuracy on the test set (\RelTestPA\% program accuracy), and \MineTestEA\% with my own retriever; the published FinQANet number is 61.2. The taxonomy gives a clear first finding: retrieval is imperfect, especially for hybrid table-and-text questions (\QShareHybrid\% of the test set but \FailShareHybrid\% of top-5 retrieval failures), but giving the generator the gold evidence raises test accuracy by only \ensuremath{{<}}0.2 points. \PctGenOnly\% of wrong answers are generation errors even with all evidence retrieved, and a further \PctBoth\% stay wrong even with gold evidence, so the bottleneck is program generation, above all operator structure and multi-step programs. All results are single-seed.
+\end{abstract}
+
+\section{Problem and Motivation}
+
+Analysts answer quantitative questions from filings (``what was the change in operating margin?'') by finding numbers scattered over tables and prose and combining them with the right arithmetic. FinQA \citep{chen2021finqa} turns this into a benchmark: given a report, produce an executable \emph{program} over the evidence whose result is the answer. The strongest published systems still fall well below human experts, but a single accuracy number does not say \emph{what} fails. A wrong answer can come from missing evidence, a wrong operator structure, a wrong operand, or an arithmetic slip, and each has a different fix.
+
+The project therefore has three phases: (1) reproduce a retriever--generator baseline (FinQANet) and build a multi-axis error taxonomy; (2) implement one targeted fix for the dominant failure mode; (3) check the finding on MultiHiertt \citep{zhao2022multihiertt}. Phase 1 is the guaranteed deliverable. This report covers Phase 1: the infrastructure, the trained baseline and the first diagnosis.
+
+\section{Dataset and Processing}
+
+\paragraph{Data.} FinQA contains \NTotal{} expert-written questions over S\&P~500 earnings reports, split \NTrain/\NDev/\NTest{} (train/dev/test). A document has pre-text sentences, one table and post-text sentences, on average \FactsPerDoc{} facts and about \TokensPerDoc{} tokens. Each question has a gold program in a ten-operation DSL (\code{add}, \code{subtract}, \code{multiply}, \code{divide}, \code{exp}, \code{greater}, \code{table\_max/min/sum/average}) and gold supporting facts. Table~\ref{tab:data} gives split statistics; Figure~\ref{fig:axes} shows the distribution over the diagnostic axes used later.
+
+\begin{table}[h]
+\centering\small
+\input{table_dataset.tex}
+\caption{FinQA statistics computed by \code{scripts/03\_dataset\_stats.py}. ``Hybrid'' means the gold evidence uses both table rows and text sentences.}\label{tab:data}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/dataset_axes.pdf}
+\caption{Distribution of questions over the gold-derived axes (program length, evidence modality, operator family).}\label{fig:axes}
+\end{figure}
+
+\paragraph{Processing.} All code is my own; only the three JSON files are taken from the public release. (i) \emph{Facts.} Pre- and post-text are concatenated into \code{text\_i}; each table row $j$ becomes \code{table\_j}, with row~0 the header. (ii) \emph{Label-free serialization.} A row is rendered as ``the $\langle$label$\rangle$ of $\langle$column$\rangle$ is $\langle$value$\rangle$'' for every column, in a fixed format that does not depend on whether the row is gold. The upstream README documents an earlier leak where gold rows were formatted differently from negatives; I avoid this by construction and compare my output with the dataset's stored gold-row text: of \SerTotal{} gold table rows, \SerExactPct\% match exactly, \SerWsPct\% differ only in whitespace, \SerHeaderPct\% are header rows that differ in format, and \SerOther{} differ in content. (iii) \emph{Program interpreter.} I wrote a depth-aware parser and an executor for the DSL. Executing every gold program reproduces the stored answer in \DslOk{} of \DslTotal{} cases. Getting there required handling cells such as ``22\% ( 22 \% )'', duplicate row labels (the last one wins) and comparison after rounding to five decimals. (iv) \emph{Operand grounding.} The generator copies numbers rather than inventing them, so I extract number and row-label candidates with character offsets. Over all questions \OperandCovAll\% of gold operands are copyable from the full document, and \ProgCovAll\% of programs have every operand available. (v) \emph{Dataset quirks.} One gold id (\code{text\_-1}) points to a non-existent fact and is dropped. Several questions have duplicate-valued operands, which is why training uses a marginal loss over duplicates (Sec.~\ref{sec:model}).
+
+\section{Model Design and Metrics}\label{sec:model}
+
+\begin{figure}[h]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=7mm, box/.style={draw, rounded corners, align=center, minimum height=9mm, inner sep=4pt, font=\small}, >=Stealth]
+\node[box] (q) {question +\\document facts};
+\node[box, right=of q] (ret) {Retriever\\(RoBERTa cross-encoder)};
+\node[box, right=of ret] (sel) {Selector\\top-$k$ / train / oracle};
+\node[box, right=of sel] (gen) {Generator\\(encoder + LSTM pointer)};
+\node[box, right=of gen] (exe) {Interpreter\\(own DSL)};
+\node[box, right=of exe] (tax) {Taxonomy\\+ metrics};
+\draw[->] (q)--(ret); \draw[->] (ret)--(sel); \draw[->] (sel)--(gen); \draw[->] (gen)--(exe); \draw[->] (exe)--(tax);
+\draw[->, dashed] (sel.south) -- ++(0,-6mm) -| (tax.south);
+\end{tikzpicture}}
+\caption{Pipeline. The dashed edge carries the selected evidence into the taxonomy so retrieval and generation errors can be separated.}\label{fig:pipe}
+\end{figure}
+
+\paragraph{Retriever.} Following FinQANet \citep{chen2021finqa}, a cross-encoder reads (question, fact) and outputs a relevance score $s(q,f)=\sigma(\mathbf{w}^\top h_{\textsc{cls}}(q,f))$ with RoBERTa \citep{liu2019roberta} as the encoder, trained with binary cross-entropy over gold facts and sampled negatives. The selector then takes the top $k$ facts. For training the generator I also use \emph{train} (top-$k$ $\cup$ gold) and \emph{oracle} (gold plus the best non-gold up to $k$) selectors, all in a fixed label-free fact order.
+
+\paragraph{Generator.} The selected facts are encoded together with the question. A program is generated token by token by an LSTM decoder with attention. At step $t$ the output distribution is one softmax over reserved tokens (operators, parentheses, constants, step references \code{\#0}--\code{\#7}, end) \emph{and} copy candidates (numbers and row labels in the input):
+\begin{equation}
+p(y_t \mid y_{<t}) = \mathrm{softmax}\big([\,W_r d_t \,;\, \{ e_c^\top W_c d_t \}_{c\in\mathcal{C}}\,]\big),
+\end{equation}
+where $d_t$ is the decoder state, $e_c$ the encoder representation of candidate $c$ and $\mathcal{C}$ the candidate set. When several candidates share the gold value, the loss marginalizes over them: $\mathcal{L}=-\sum_t \log \sum_{c\in G_t} p(c\mid y_{<t})$, with $G_t$ the set of correct tokens at step $t$.
+
+\paragraph{Metrics.} \emph{Execution accuracy} (EA) compares the executed answer with the gold answer after rounding to five decimals. \emph{Program accuracy} (PA) compares a canonical form of the program: commutative operands are sorted, independent steps are order-normalized, and a constant is treated as equal to a copied number of the same value. This last choice is lenient and is documented and tested; for example \code{divide(637, const\_5)} equals \code{divide(637, 5)} under PA. The published FinQANet numbers I aim to approach are 61.24 EA and 58.86 PA with RoBERTa-large \citep{chen2021finqa}.
+
+\paragraph{Error taxonomy.} Every test question is tagged on gold-derived axes (steps 1/2/3+, modality table/text/hybrid, operator family, number of gold facts) and, once predictions exist, on prediction-derived axes: \emph{retrieval status} (complete, partial, miss), \emph{operands grounded}, \emph{error type} (non-executable, structure error, operand error, found by comparing predicted and gold \emph{skeletons} with operands masked), and \emph{locus}. The locus uses a counterfactual: rerun the generator with the oracle selector; if the answer becomes correct the error was in retrieval, if it stays wrong it was in generation, and if neither selector is correct it is recorded as both.
+
+\section{Preliminary Results}
+
+\paragraph{Where the released retriever loses evidence.} The FinQA authors released the retriever's ranked facts. I analyse these test-set rankings with my own taxonomy code, with one caveat: I do not know the exact checkpoint that produced them, so this is an analysis of released outputs, not a reproduction. \emph{Full recall@5} is the share of questions whose entire gold evidence is in the top~5. It is \RelFull\% overall, against \RelChance\% for a random top-5. Table~\ref{tab:ret} and Figure~\ref{fig:ret} break this down. Table-only questions are retrieved well (\RelTable\%), text-only less so (\RelText\%), and hybrid questions poorly (\RelHybrid\% full recall, although \RelFactHybrid\% of their individual gold facts are found). Hybrid questions are \QShareHybrid\% of the test set but account for \NFailHybrid{} of the \NFailTotal{} top-5 failures (\FailShareHybrid\%). Program length matters much less than evidence modality: recall is 87.3\% for one-step and 84.5\% for 3+ step programs.
+
+\begin{table}[h]
+\centering\small
+\input{table_retrieval.tex}
+\caption{Released-retriever top-5 evidence recall on the test set, by taxonomy axis (\code{scripts/02\_retrieval\_analysis.py}).}\label{tab:ret}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/retrieval_released.pdf}
+\caption{Full evidence recall as the cut-off $k$ grows, split by modality (\code{scripts/04\_plot\_retrieval.py}).}\label{fig:ret}
+\end{figure}
+
+\paragraph{Missing evidence is not always fatal.} Of the \NIncomplete{} test questions whose top-5 misses part of the gold evidence, \NIncompleteGrounded{} (\PctIncompleteGrounded\%) still have all operands copyable from the retrieved facts. Whether the generator then produces the right program is what the oracle counterfactual below measures.
+
+\paragraph{Trained baseline.} I trained both models on a Kaggle T4 with \code{roberta-base} (not RoBERTa-large as in the published number, so some gap is expected); each result is one run with seed~0, and the checkpoint is chosen by dev EA. My retriever reaches \MineFull\% full recall@5 on the test set (released: \RelFull\%), with \MineTable\% on table, \MineText\% on text and \MineHybrid\% on hybrid questions (released: \RelTable, \RelText, \RelHybrid). Table~\ref{tab:base} gives generator accuracy. With the released retrieval the generator reaches \RelTestEA\% EA and \RelTestPA\% PA on test (dev best 63.2\% EA), within a point of the published 61.24/58.86 although the encoder is smaller. My retriever gives \MineTestEA\% EA, a 0.4-point difference that is inside the noise for 1{,}147 test questions (standard error about 1.4 points) and which I do not interpret.
+
+\begin{table}[h]
+\centering\small
+\input{table_baseline.tex}
+\caption{Generator accuracy (\%) with each retriever, using its top-5 facts or the gold facts (oracle). Single run each.}\label{tab:base}
+\end{table}
+
+\paragraph{Error taxonomy: retrieval is not the bottleneck.} Using the oracle counterfactual from Sec.~\ref{sec:model}, I split the \NWrong{} wrong test answers of the released-retrieval run by locus. \NGenOnly{} (\PctGenOnly\%) are generation errors with complete retrieval; \NBoth{} (\PctBoth\%) have incomplete retrieval but remain wrong when the generator is given the gold evidence; only \NRetOnly{} (\PctRetOnly\%) are fixed by gold evidence. Equivalently, oracle evidence moves test EA from \RelTestEA\% to \RelOracleEA\%. Within the \NCompleteWrong{} wrong answers with complete retrieval, \NStructCompl{} have a different operator structure from the gold program and \NOperandCompl{} have the right structure with a wrong operand. Table~\ref{tab:tax} shows where accuracy is lowest: programs with 3+ steps (\EAThreePlus\% EA, against \EAOneStep\% for one step, with almost all errors structural) and non-table evidence (hybrid \EAHybrid\%, text 50.2\%, table \EATable\%). Hybrid questions are hard for two reasons that this analysis separates: their evidence is retrieved less often, but even when it is, the generator does worse on them.
+
+\begin{table}[h]
+\centering\small
+\input{table_taxonomy.tex}
+\caption{Released-retrieval run on the test set: accuracy, share of questions with complete retrieval, and error types of wrong answers (\code{scripts/07\_taxonomy\_report.py}).}\label{tab:tax}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/taxonomy_released.pdf}
+\caption{Released-retrieval run, test set: (a) EA by gold-derived category; (b) outcome and failure locus by evidence modality.}\label{fig:tax}
+\end{figure}
+
+\paragraph{Limitations.} Single seed and a smaller encoder than the published model; the oracle selector uses the gold facts plus the best non-gold facts up to $k$, so it measures the effect of complete evidence, not of removing all distractors; PA is lenient about constants (Sec.~\ref{sec:model}); and the released retrieval has unknown provenance.
+
+\section{Status and Plan}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{p{0.42\textwidth}p{0.5\textwidth}}
+\toprule
+Item & Status \\
+\midrule
+DSL interpreter, EA/PA metrics & done; \DslOk/\DslTotal{} gold programs reproduce answers; 61 tests \\
+Preprocessing and operand grounding & done and validated against dataset annotations \\
+Taxonomy module, released-retriever analysis & done \\
+Retriever, generator, training loop & done; trained on GPU (roberta-base), single seed \\
+Trained baseline and full taxonomy & done; first diagnosis: generation, not retrieval, dominates \\
+Targeted fix on generator structure for multi-step programs & planned, stretch \\
+MultiHiertt check & planned, stretch \\
+\bottomrule
+\end{tabular}
+\caption{Status at the midterm.}
+\end{table}
+
+Remaining work, by priority. The taxonomy changes the plan I proposed: I had expected retrieval of hybrid evidence to be the main target, but oracle evidence barely helps, so a retrieval fix (e.g.\ step-aware reranking) is unlikely to move accuracy much with this generator. The better-supported target is operator structure and 3+ step programs, which are \PctStepsThreePlusTest\% of test questions but where EA is \EAThreePlus\%. Next: (1) confirm the finding with more seeds and, time permitting, RoBERTa-large; (2) inspect structure errors by hand to see which patterns dominate (wrong operator, wrong step count, wrong reference to an earlier step); (3) implement one targeted generator-side fix and measure it with the same taxonomy; (4) MultiHiertt only if time remains.
+
+\section{Related Work}
+
+FinQA and FinQANet \citep{chen2021finqa} define the task and the retriever--generator baseline that I reimplement. DyRRen \citep{li2023dyrren} adds a reranker that conditions on the partially generated program, and APOLLO \citep{sun2022apollo} improves retrieval and generation training objectives; both report accuracy gains but not a failure-mode breakdown. TAT-QA \citep{zhu2021tatqa}, ConvFinQA \citep{chen2022convfinqa} and MultiHiertt \citep{zhao2022multihiertt} are related hybrid-QA benchmarks.
+
+\section*{Code and Data}
+The zip contains my own implementation (\code{src/finqadiag}, \code{scripts}, \code{tests}); the README states what is mine. Data are the public FinQA files; the released retriever rankings come from the FinQA release.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

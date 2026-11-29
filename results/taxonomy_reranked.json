@@ -1,0 +1,105 @@
+{
+ "beam top-1": {
+  "ea": 0.6146469049694856,
+  "pa": 0.5954664341761116,
+  "locus": {
+   "correct": 705,
+   "generation": 342,
+   "both": 91,
+   "retrieval": 9
+  },
+  "error_type": {
+   "correct": 705,
+   "operand_error": 177,
+   "structure_error": 263,
+   "non_executable": 2
+  },
+  "mechanism": {
+   "wrong_operand": 166,
+   "wrong_constant": 16,
+   "too_few_steps": 108,
+   "too_many_steps": 71,
+   "wrong_operator": 68,
+   "wrong_reference": 4,
+   "args_swapped": 9
+  },
+  "steps_bin": {
+   "1": 0.6758409785932722,
+   "2": 0.589242053789731,
+   "3+": 0.2619047619047619
+  },
+  "modality": {
+   "hybrid": 0.41139240506329117,
+   "table": 0.6983002832861189,
+   "text": 0.519434628975265
+  }
+ },
+ "voting": {
+  "ea": 0.6190061028770706,
+  "pa": 0.5980819529206626,
+  "locus": {
+   "correct": 710,
+   "generation": 337,
+   "both": 91,
+   "retrieval": 9
+  },
+  "error_type": {
+   "correct": 710,
+   "operand_error": 175,
+   "structure_error": 262
+  },
+  "mechanism": {
+   "wrong_operand": 162,
+   "wrong_constant": 18,
+   "too_few_steps": 104,
+   "too_many_steps": 71,
+   "wrong_operator": 67,
+   "wrong_reference": 6,
+   "args_swapped": 9
+  },
+  "steps_bin": {
+   "1": 0.6773700305810397,
+   "2": 0.5916870415647921,
+   "3+": 0.2976190476190476
+  },
+  "modality": {
+   "hybrid": 0.4177215189873418,
+   "table": 0.7025495750708215,
+   "text": 0.5229681978798587
+  }
+ },
+ "learned": {
+  "ea": 0.6207497820401047,
+  "pa": 0.5998256320836965,
+  "locus": {
+   "correct": 712,
+   "generation": 334,
+   "both": 91,
+   "retrieval": 10
+  },
+  "error_type": {
+   "correct": 712,
+   "operand_error": 184,
+   "structure_error": 251
+  },
+  "mechanism": {
+   "wrong_operand": 170,
+   "wrong_operator": 67,
+   "too_few_steps": 101,
+   "wrong_constant": 17,
+   "too_many_steps": 65,
+   "args_swapped": 10,
+   "wrong_reference": 5
+  },
+  "steps_bin": {
+   "1": 0.6773700305810397,
+   "2": 0.5965770171149144,
+   "3+": 0.2976190476190476
+  },
+  "modality": {
+   "hybrid": 0.41139240506329117,
+   "table": 0.7039660056657224,
+   "text": 0.5300353356890459
+  }
+ }
+}

@@ -1,0 +1,14 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{3+ step questions} & \multicolumn{3}{c}{Test EA (\%), all questions} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Decoding & top-1 steps & gold-length cand.\ \% & correct cand.\ \% & top-1 & voting & length rescoring \\
+\midrule
+first model, ordinary beam & 2.75 & 82.1 & 51.2 & 61.5 & 61.9 & 61.4 \\
+\midrule
+ordinary beam (control) & 2.57 & 77.4 & 48.8 & 60.9 & 60.9 & 60.1 \\
+$\alpha{=}0.5$, pool 16 & 2.58 & 91.7 & 50.0 & 60.9 & 60.9 & 60.1 \\
+$\alpha{=}1$, pool 16 & 2.79 & 91.7 & 48.8 & 60.9 & 60.8 & 60.1 \\
+$\alpha{=}1$, pool 32 & 2.64 & 98.8 & 51.2 & 60.9 & 60.9 & 60.1 \\
+\bottomrule
+\end{tabular}
